@@ -1,0 +1,12 @@
+{
+  "name": "rk-stage3test",
+  "version": "0.1.0",
+  "description": "RK — испытательный стенд (ТЕСТ): объединение Этапов 1 и 2 по договору Docs/RK_STAGE12_CONTRACT.md, проверка прогнозов.",
+  "type": "commonjs",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "channels:etalon": "node tools/channels_check.js --etalon"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,30 @@
+RK — СТЕНД (ТЕСТ). Шаг 1: каналы Этапа 1 на Node — проверка по эталону PEPE
+=========================================================================
+
+Папка Stage3Test должна стоять РЯДОМ с папкой Trainer
+(в ней нужны Trainer\config.js и Trainer\core\data.js — чтение архива берётся из тренажёра).
+Устанавливать ничего не нужно (npm install не требуется), нужен только Node.js.
+
+1) Открыть cmd и вставить строки ПО ОДНОЙ (Enter после каждой):
+
+chcp 65001
+set PATH=C:\Users\<USER>\node;%PATH%
+set RK_KLINES_DIR=C:\Users\<USER>\Downloads\Scan\Files
+cd /d "C:\Users\<USER>\Downloads\Scan\Files\Stage3Test"
+
+   RK_KLINES_DIR — папка, ГДЕ ЛЕЖАТ папки монет (в ней должна быть папка 1000PEPEUSDT).
+
+2) Сверка с эталоном (10 кадров PEPE 4H из метода v2 §9):
+
+node tools/channels_check.js --etalon
+
+   В конце: «Итог: совпало N из 10». Нужно 10 из 10.
+   Если не совпало — прислать Claude весь вывод (ничего не подкручивать).
+
+3) Любая монета, любой момент (время UTC):
+
+node tools/channels_check.js SOLUSDT "28.09.2026 12:00" --reveal
+node tools/channels_check.js SOLUSDT "28.09.2026 12:00" --reveal --tf 1h
+
+   --reveal   показать, где канал был пробит дальше (будущее — только для проверки)
+   --tf 1h    каналы 1H (кончики с 15m, договор §1); без флага — 4H
