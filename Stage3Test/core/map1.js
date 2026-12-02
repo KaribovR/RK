@@ -101,7 +101,7 @@ function channelOut(P, t, c, prev) {
 }
 
 // ---------- прогон ----------
-// opts: { months, onRecord(rec), onDone(summary) }. Возвращает итог прогона.
+// opts: { months, onClose(closedTFs, clock, now, warm), onRecord(rec) }. Возвращает итог прогона.
 function runCoin(sym, opts = {}) {
   const d = loadCoin(sym);
   const PCH = { '4h': CH.prep(d, '4h'), '1h': CH.prep(d, '1h') };
@@ -127,6 +127,8 @@ function runCoin(sym, opts = {}) {
   clock.on('bar', ev => {
     const closedAll = ev.closed[sym];
     if (!closedAll) return;
+    // внешний наблюдатель закрытий ТФ (Этап 2 «в уме»); на тренажёр не влияет
+    if (opts.onClose) opts.onClose(closedAll, clock, ev.now, warm);
     // 1) сторож
     const i = se5.length - 1;
     const bar = { h: se5.h[i], l: se5.l[i], c: se5.c[i] };
