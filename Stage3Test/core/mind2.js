@@ -77,7 +77,8 @@ class Mind2 {
 
   // Зоны на момент now: макушки И впадины за 60 дней; зона = 3+ касания на одной высоте ±0.25 ATR 4H,
   // касания разнесены хотя бы на сутки. [РЕКОНСТРУКЦИЯ] центр — каждая точка; пересекающиеся зоны сливаются.
-  numericZones(now) {
+  // Ширина зоны (выбор после сверки на SOL, 02.12): 'A' — центр ±0.25 ATR 4H; 'B' — от нижнего до верхнего касания.
+  numericZones(now, variant = 'A') {
     const atr = last(this.ind['4h'].atr);
     if (!atr) return [];
     const pts = this.piv.filter(p => p.confT <= now && p.t >= now - Z_DAYS * DAY);
@@ -86,7 +87,9 @@ class Mind2 {
       const mem = pts.filter(p => Math.abs(p.p - c.p) <= tol).sort((a, b) => a.t - b.t);
       let n = 0, lastT = -Infinity;
       for (const m of mem) if (m.t - lastT >= Z_GAP) { n++; lastT = m.t; }
-      if (n >= Z_MIN_TOUCH) raw.push({ lo: c.p - tol, hi: c.p + tol, touches: n });
+      if (n < Z_MIN_TOUCH) continue;
+      if (variant === 'B') raw.push({ lo: Math.min(...mem.map(m => m.p)), hi: Math.max(...mem.map(m => m.p)), touches: n });
+      else raw.push({ lo: c.p - tol, hi: c.p + tol, touches: n });
     }
     raw.sort((a, b) => a.lo - b.lo);
     const out = [];
