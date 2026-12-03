@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { runCoin } = require('../core/map1');
-const { Mind2, mindRecord, firmZones } = require('../core/mind2');
+const { Mind2, mindRecord } = require('../core/mind2');
 
 const args = process.argv.slice(2);
 let months = 0;
@@ -38,7 +38,7 @@ function main() {
     try { fs.mkdirSync(dir, { recursive: true }); fd = fs.openSync(file, 'w'); }
     catch (e) { throw new Error(`[Mind2Check] Failed to create ${file}: ${e.message}`); }
   }
-  const S = { n: 0, inZone: 0, zones: 0, firmZ: 0, geoZ: 0, imp: 0, firmImp: 0, forks: 0, signFlips: 0, signUD: 0, inZoneB: 0, zonesB: 0, firmZB: 0, signFlat: 0, signN: 0,
+  const S = { n: 0, inZone: 0, zones: 0, firmZ: 0, geoZ: 0, imp: 0, firmImp: 0, forks: 0, signFlips: 0, signUD: 0, signFlat: 0, signN: 0,
     tr4: {}, tr1: {}, lampBase: 0, lamp: 0, firstT: 0, lastT: 0, impKeys: new Set(), firmImpKeys: new Set() };
   let prevSign = null, prevUD = null;
   const t0 = Date.now();
@@ -53,9 +53,6 @@ function main() {
       S.zones += m.numericZones.length;
       const geo = Object.values(rec.maps).reduce((a, x) => a + (x.ready ? x.zones.length : 0), 0);
       S.geoZ += geo; S.firmZ += m.firmZones.length;
-      const nzB = M.numericZones(rec.t, 'B');                       // вариант Б — рядом, для выбора
-      S.zonesB += nzB.length; S.firmZB += firmZones(rec.maps, nzB).length;
-      if (nzB.some(z => rec.price >= z.lo && rec.price <= z.hi)) S.inZoneB++;
       if (m.impulse) { const k = m.impulse.E.t; S.impKeys.add(k); if (m.firmImpulse) S.firmImpKeys.add(k); }
       if (m.forkNow) S.forks++;
       if (m.emaSign) {
@@ -83,14 +80,14 @@ function main() {
   console.log(`[Mind2Check] ${sym}: ${iso(res.testFrom)} → ${iso(res.testTo)}, часов ${S.n} (${mon.toFixed(1)} мес), ${((Date.now() - t0) / 1000).toFixed(0)} с`);
   console.log('');
   console.log('Сверка с итогами Этапа 2:');
-  console.log(`  в числовой зоне:            А (±0.25 ATR) ${pct(S.inZone, S.n)} · Б (от касания до касания) ${pct(S.inZoneB, S.n)} часов   (итог: ≈29%)`);
+  console.log(`  в числовой зоне:            ${pct(S.inZone, S.n)} часов          (итог: ≈29%; зоны — вариант Б)`);
   console.log(`  развилок 1H (3 ATR):        ${per(S.forks)} в месяц           (итог: ≈28 в месяц на монету)`);
   console.log(`  смен знака EMA 9 1D:        вверх↔вниз ${per(S.signUD)} в месяц, любых смен (с горизонталью) ${per(S.signFlips)}   (итог: 6–7.5; как считали — не записано)`);
   console.log(`  знак «горизонтально»:       ${pct(S.signFlat, S.signN)}               (итог: ≈20%)`);
   console.log('');
   console.log('Объединение (договор):');
-  console.log(`  числовых зон в среднем:     А ${(S.zones / S.n).toFixed(1)} · Б ${(S.zonesB / S.n).toFixed(1)} на час`);
-  console.log(`  «твёрдых» зон:              А ${pct(S.firmZ, S.geoZ)} · Б ${pct(S.firmZB, S.geoZ)} геометрических зон (по всем ТФ, по часам)`);
+  console.log(`  числовых зон в среднем:     ${(S.zones / S.n).toFixed(1)} на час`);
+  console.log(`  «твёрдых» зон:              ${pct(S.firmZ, S.geoZ)} геометрических зон (по всем ТФ, по часам)`);
   console.log(`  числовых импульсов 1H:      ${S.impKeys.size} (${per(S.impKeys.size)} в месяц), «твёрдых» ${pct(S.firmImpKeys.size, S.impKeys.size)}`);
   console.log(`  трендовая для 1H/4H (канал 4H): ${fmt(S.tr4)}`);
   console.log(`  трендовая для 5m/15m (канал 1H): ${fmt(S.tr1)}`);

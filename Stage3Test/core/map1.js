@@ -101,7 +101,8 @@ function channelOut(P, t, c, prev) {
 }
 
 // ---------- прогон ----------
-// opts: { months, onClose(closedTFs, clock, now, warm), onRecord(rec) }. Возвращает итог прогона.
+// opts: { months, onClose(closedTFs, clock, now, warm), onMaps(closedGeoTFs, maps, now, warm),
+//         onTestStart(maps, histEnd), onRecord(rec) } — все наблюдатели только читают. Возвращает итог прогона.
 function runCoin(sym, opts = {}) {
   const d = loadCoin(sym);
   const PCH = { '4h': CH.prep(d, '4h'), '1h': CH.prep(d, '1h') };
@@ -149,6 +150,7 @@ function runCoin(sym, opts = {}) {
     if (!closed.length) return;
     for (const tf of closed) maps[tf] = G.mapTF(clock.series(sym, tf), tf);
     G.linkTFs(maps);
+    if (opts.onMaps) opts.onMaps(closed, maps, ev.now, warm);   // наблюдатель (плеер стенда); на тренажёр не влияет
     // 3) ориентир
     for (const tf of closed) if (tf === '4h' || tf === '1d') fc.updateOrient(tf, maps, clock.series(sym, tf), ev.now);
     // 4) фигуры и прогноз на закрытии 1H / 4H
@@ -193,10 +195,11 @@ function runCoin(sym, opts = {}) {
   trackedSeen = fc.tracked.length;    // пробои разогрева — только статистика, в записи не идут
   refusalsSeen = fc.refusals.length;
   fc.startTest();
+  if (opts.onTestStart) opts.onTestStart(maps, histEnd);
   const endT = opts.months ? clock.nextStepEnd(opts.months) : clock.lastT + cfg.BASE_MS;
   clock.runUntil(endT);
 
-  return { coin: sym, logic: cfg.LOGIC_VERSION, testFrom: histEnd, testTo: clock.now, records: nRec, ...stamp, fc };
+  return { coin: sym, logic: cfg.LOGIC_VERSION, testFrom: histEnd, testTo: clock.now, records: nRec, ...stamp, fc, clock, figsAll: fc.figs };
 }
 
-module.exports = { runCoin, TRAINER_DIR };
+module.exports = { runCoin, TRAINER_DIR, trainer, cfg };
